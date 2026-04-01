@@ -105,6 +105,7 @@ tools:
             readOnly: true
             destructive: false
             idempotent: true
+        enrich_url: '{name}'
         title: Run endpoint
         description: >
             Execute an endpoint's query and return results. Uses materialized results when available, otherwise runs
@@ -130,6 +131,8 @@ tools:
             readOnly: true
             destructive: false
             idempotent: true
+        enrich_url: '{name}'
+        list: true
         title: Get endpoint versions
         description: >
             List all versions for an endpoint, in descending order (latest first). Each version contains the query
