@@ -64,7 +64,7 @@ export const weekdayOptions: LemonSelectOptionLeaf<
     { value: 'sunday', label: 'Sunday' },
 ]
 
-export const WEEKDAYS = new Set(weekdayOptions.slice(0, 5).map((o) => o.value))
+export const WEEKDAYS: Set<string> = new Set(weekdayOptions.slice(0, 5).map((o) => o.value))
 
 export const monthlyWeekdayOptions: LemonSelectOptions<
     'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday' | 'day' | 'weekday'
