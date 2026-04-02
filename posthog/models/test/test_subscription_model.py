@@ -10,6 +10,7 @@ from django.conf import settings
 from django.utils import timezone
 
 import jwt
+from parameterized import parameterized
 
 from posthog.jwt import PosthogJwtAudience
 from posthog.models.insight import Insight
@@ -255,3 +256,58 @@ class TestSubscription(BaseTest):
             interval=1, frequency="monthly", byweekday=["monday"], bysetpos=10
         )
         assert subscription.summary == "sent on a schedule"
+
+    @parameterized.expand(
+        [
+            ("first_weekday", 1, "sent every month on the first weekday"),
+            ("second_weekday", 2, "sent every month on the second weekday"),
+            ("third_weekday", 3, "sent every month on the third weekday"),
+            ("fourth_weekday", 4, "sent every month on the fourth weekday"),
+            ("last_weekday", -1, "sent every month on the last weekday"),
+        ]
+    )
+    def test_subscription_summary_weekday(self, _name, bysetpos, expected_summary):
+        subscription = self._create_insight_subscription(
+            interval=1,
+            frequency="monthly",
+            byweekday=["monday", "tuesday", "wednesday", "thursday", "friday"],
+            bysetpos=bysetpos,
+        )
+        assert subscription.summary == expected_summary
+
+    def test_subscription_summary_weekday_no_bysetpos(self):
+        """With bysetpos=None, weekday selection has no ordinal — summary omits it."""
+        subscription = self._create_insight_subscription(
+            interval=1,
+            frequency="monthly",
+            byweekday=["monday", "tuesday", "wednesday", "thursday", "friday"],
+            bysetpos=None,
+        )
+        assert subscription.summary == "sent every month"
+
+    @parameterized.expand(
+        [
+            # First weekday of month — Jan 1 is Saturday, so first weekday is Mon Jan 3
+            ("first_weekday_sat_start", "2022-01-01", 1, datetime(2022, 1, 3, 9, 0, tzinfo=ZoneInfo("UTC"))),
+            # First weekday of month starting on Sunday
+            ("first_weekday_sun_start", "2022-05-01", 1, datetime(2022, 5, 2, 9, 0, tzinfo=ZoneInfo("UTC"))),
+            # Last weekday of month ending on Saturday
+            ("last_weekday_sat_end", "2022-07-01", -1, datetime(2022, 7, 29, 9, 0, tzinfo=ZoneInfo("UTC"))),
+            # Second weekday
+            ("second_weekday", "2022-01-01", 2, datetime(2022, 1, 4, 9, 0, tzinfo=ZoneInfo("UTC"))),
+            # Last weekday of Feb in leap year — frozen Jan 1, so next is last weekday of Jan (Wed 31st),
+            # then after that comes last weekday of Feb (Thu 29th) in the leap year
+            ("last_weekday_feb_leap", "2024-02-01", -1, datetime(2024, 2, 29, 9, 0, tzinfo=ZoneInfo("UTC"))),
+        ]
+    )
+    def test_weekday_rrule_edge_cases(self, _name, freeze_date, bysetpos, expected_next):
+        with freeze_time(freeze_date):
+            subscription = self._create_insight_subscription(
+                interval=1,
+                frequency="monthly",
+                byweekday=["monday", "tuesday", "wednesday", "thursday", "friday"],
+                bysetpos=bysetpos,
+                start_date=datetime(2021, 1, 1, 9, 0, tzinfo=ZoneInfo("UTC")),
+            )
+            subscription.set_next_delivery_date()
+            assert subscription.next_delivery_date == expected_next

@@ -2246,6 +2246,21 @@ export const subscriptionsDestroy = async (projectId: string, id: number, option
     })
 }
 
+export const getSubscriptionsDeliverCreateUrl = (projectId: string, id: number) => {
+    return `/api/projects/${projectId}/subscriptions/${id}/deliver/`
+}
+
+export const subscriptionsDeliverCreate = async (
+    projectId: string,
+    id: number,
+    options?: RequestInit
+): Promise<void> => {
+    return apiMutator<void>(getSubscriptionsDeliverCreateUrl(projectId, id), {
+        ...options,
+        method: 'POST',
+    })
+}
+
 export const getUsersListUrl = (params?: UsersListParams) => {
     const normalizedParams = new URLSearchParams()
 

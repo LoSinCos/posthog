@@ -605,3 +605,6 @@ tools:
     dashboards-generate-metadata-create:
         operation: dashboards_generate_metadata_create
         enabled: false
+    subscriptions-deliver-create:
+        operation: subscriptions_deliver_create
+        enabled: false

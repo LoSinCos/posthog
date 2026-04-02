@@ -26,6 +26,8 @@ RRULE_WEEKDAY_MAP = {
     "sunday": SU,
 }
 
+WEEKDAY_SET = {"monday", "tuesday", "wednesday", "thursday", "friday"}
+
 
 @dataclass
 class SubscriptionResourceInfo:
@@ -198,9 +200,13 @@ class Subscription(models.Model):
                     4: "fourth",
                     -1: "last",
                 }[self.bysetpos]
-                summary += (
-                    f" on the {human_bysetpos} {self.byweekday[0].capitalize() if len(self.byweekday) == 1 else 'day'}"
-                )
+                if len(self.byweekday) == 1:
+                    day_label = self.byweekday[0].capitalize()
+                elif set(self.byweekday) == WEEKDAY_SET:
+                    day_label = "weekday"
+                else:
+                    day_label = "day"
+                summary += f" on the {human_bysetpos} {day_label}"
             return summary
         except KeyError as e:
             capture_exception(e)

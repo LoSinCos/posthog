@@ -35,6 +35,7 @@ import {
     targetTypeOptions,
     timeOptions,
     weekdayOptions,
+    WEEKDAYS,
 } from '../utils'
 
 interface EditSubscriptionProps {
@@ -362,21 +363,34 @@ export function EditSubscription({
                                             )}
                                         </LemonField>
                                         <LemonField name="byweekday">
-                                            {({ value, onChange }) => (
-                                                <LemonSelect
-                                                    dropdownMatchSelectWidth={false}
-                                                    options={monthlyWeekdayOptions}
-                                                    // "day" is a special case where it is a list of all available days
-                                                    value={value ? (value.length === 1 ? value[0] : 'day') : null}
-                                                    onChange={(val) =>
-                                                        onChange(
-                                                            val === 'day'
-                                                                ? Object.values(weekdayOptions).map((v) => v.value)
-                                                                : [val]
-                                                        )
-                                                    }
-                                                />
-                                            )}
+                                            {({ value, onChange }) => {
+                                                const isWeekday =
+                                                    value?.length === 5 && value.every((d: string) => WEEKDAYS.has(d))
+                                                const displayValue = value
+                                                    ? isWeekday
+                                                        ? 'weekday'
+                                                        : value.length === 1
+                                                          ? value[0]
+                                                          : 'day'
+                                                    : null
+
+                                                return (
+                                                    <LemonSelect
+                                                        dropdownMatchSelectWidth={false}
+                                                        options={monthlyWeekdayOptions}
+                                                        value={displayValue}
+                                                        onChange={(val) =>
+                                                            onChange(
+                                                                val === 'day'
+                                                                    ? Object.values(weekdayOptions).map((v) => v.value)
+                                                                    : val === 'weekday'
+                                                                      ? [...WEEKDAYS]
+                                                                      : [val]
+                                                            )
+                                                        }
+                                                    />
+                                                )
+                                            }}
                                         </LemonField>
                                     </>
                                 )}

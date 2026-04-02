@@ -1,5 +1,5 @@
 import { IconLetter } from '@posthog/icons'
-import { LemonSelectOptions } from '@posthog/lemon-ui'
+import { LemonSelectOptionLeaf, LemonSelectOptions } from '@posthog/lemon-ui'
 
 import { IconSlack } from 'lib/lemon-ui/icons'
 import { range } from 'lib/utils'
@@ -52,9 +52,9 @@ export const frequencyOptionsPlural: LemonSelectOptions<'daily' | 'weekly' | 'mo
     { value: 'monthly', label: 'months' },
 ]
 
-export const weekdayOptions: LemonSelectOptions<
+export const weekdayOptions: LemonSelectOptionLeaf<
     'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
-> = [
+>[] = [
     { value: 'monday', label: 'Monday' },
     { value: 'tuesday', label: 'Tuesday' },
     { value: 'wednesday', label: 'Wednesday' },
@@ -64,9 +64,11 @@ export const weekdayOptions: LemonSelectOptions<
     { value: 'sunday', label: 'Sunday' },
 ]
 
+export const WEEKDAYS = new Set(weekdayOptions.slice(0, 5).map((o) => o.value))
+
 export const monthlyWeekdayOptions: LemonSelectOptions<
-    'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday' | 'day'
-> = [...weekdayOptions, { value: 'day', label: 'day' }]
+    'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday' | 'day' | 'weekday'
+> = [...weekdayOptions, { value: 'day', label: 'day' }, { value: 'weekday', label: 'weekday' }]
 
 export const bysetposOptions: LemonSelectOptions<'1' | '2' | '3' | '4' | '-1'> = [
     { value: '1', label: 'first' },
