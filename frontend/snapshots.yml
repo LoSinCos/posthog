@@ -4276,6 +4276,10 @@ snapshots:
         hash: v1.k794b7964.b1c1af53c0a648a989cc3e7567389e74b0626f269133254b862f3b641c35905e.FXN00w3PSSscrHc2QC-mc97qGwh1a8dnVDL1OjegjJc
     scenes-app-hogfunctions-destination--configuration--light:
         hash: v1.k794b7964.e16f7f589e20d284b3d920f52f4c6f663f233330c433d0089eac4c2e5937c4a8.4erwuYxi0HdTVRIQch3BpGdvImzdiyECz1ggJ4u2FAE
+    scenes-app-hogfunctions-destination--logs--dark:
+        hash: v1.k794b7964.67bcf7bcfb71ef7f4d3bf7491b7770de4ed5dc0840f00ca07eada3f27917291a.mvjOtPSYp4Op5EyeQMqo6KkIAiKyb3XoKxzMZW0a54k
+    scenes-app-hogfunctions-destination--logs--light:
+        hash: v1.k794b7964.23412727a8ff84313bd677dd27fe8dfe8246fec42c0a6bfdd3bd03f71dbc080a.x2cDzcImCWVnTtjtvb8X9o8CuGHy3uiVq0Y_BJ81jgU
     scenes-app-hogfunctions-destination--runs-empty--dark:
         hash: v1.k794b7964.f73a4ce27231855f5cb5824111fad9531121ad7a7998143ba8224da742839777.AzV9BMcQhll58q568DXPAJUAXDfNyf8Rdg6FRsSSbTk
     scenes-app-hogfunctions-destination--runs-empty--light:
@@ -4457,9 +4461,9 @@ snapshots:
     scenes-app-insights-side-panel-actions--saved-data-visualization--light:
         hash: v1.k794b7964.94c9c990c3bda5e71f56590278a00379c7562728e5499844c05d6fd658df9921.BSPP9thYNqH5JiQ3Fq7Kn7FkDZvorSmXJ8NXA7p7SUY
     scenes-app-insights-side-panel-actions--saved-hog-ql-data-table--dark:
-        hash: v1.k794b7964.a4cc90bbfe34666c5070a490ae38e8fa388dee5319e3068183747a00f46efc8f.F_FJMPm1fMP6OC2G0WnYc_1mJa6wQakZljWWWxnqMTg
+        hash: v1.k794b7964.06ab03b44f26cd095e8b8cfb01e5cc6ec0601edc749265fc2ce7f985e7e30ecc.Aa2FTFJ587ghQQgGQjss2MF2MhQClBznLKO_2UFxy_s
     scenes-app-insights-side-panel-actions--saved-hog-ql-data-table--light:
-        hash: v1.k794b7964.da2837e7df8fc3037055bb37867b749c4c02645c4163fd6c61905ed9b2395109.MBTCidsofSJyAnhy0byNthyKzRTFdaSeLM7s1G3W6Uc
+        hash: v1.k794b7964.74ca423419a217fcb5d142bd74a9d59cdc2f19ee5ffff7e0a7fa5d3f84c38870.4TWxobQlAsReJPp0kT53WX7I9VbGkFxvujVbl9f-2LM
     scenes-app-insights-side-panel-actions--saved-trends-insight--dark:
         hash: v1.k794b7964.04737447379ba31e82ddf6f3724d884ffe41e9ada2256da3434e250a5db7ff42.ePRs5lnCXAyCVL7Pf4akfcescUkSR3_I4JX0g8X1b4g
     scenes-app-insights-side-panel-actions--saved-trends-insight--light:
