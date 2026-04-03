@@ -13,6 +13,7 @@ import {
     recentTaxonomicFiltersLogic,
     stripRecentContext,
 } from 'lib/components/TaxonomicFilter/recentTaxonomicFiltersLogic'
+import { taxonomicFilterPinnedPropertiesLogic } from 'lib/components/TaxonomicFilter/taxonomicFilterPinnedPropertiesLogic'
 import {
     DataWarehousePopoverField,
     ExcludedProperties,
@@ -1225,6 +1226,18 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                               } as TaxonomicFilterGroup,
                           ]
                         : []),
+                    {
+                        name: 'Pinned',
+                        searchPlaceholder: 'pinned',
+                        type: TaxonomicFilterGroupType.PinnedFilters,
+                        isLocalOnly: true,
+                        logic: taxonomicFilterPinnedPropertiesLogic,
+                        value: 'pinnedFilterItems',
+                        getName: (item: TaxonomicDefinitionTypes) => ('name' in item ? item.name : '') || '',
+                        getValue: (item: TaxonomicDefinitionTypes): TaxonomicFilterValue =>
+                            'name' in item ? (item.name ?? null) : null,
+                        getPopoverHeader: () => 'Pinned',
+                    } as TaxonomicFilterGroup,
                     ...groupAnalyticsTaxonomicGroups,
                     ...groupAnalyticsTaxonomicGroupNames,
                 ]
@@ -1272,6 +1285,18 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                     filtered.splice(suggestedIndex + 1, 0, TaxonomicFilterGroupType.RecentFilters)
                 }
 
+                // Auto-inject PinnedFilters after RecentFilters (or SuggestedFilters) when available
+                if (
+                    availableGroupTypes.has(TaxonomicFilterGroupType.PinnedFilters) &&
+                    !filtered.includes(TaxonomicFilterGroupType.PinnedFilters)
+                ) {
+                    const recentsIdx = filtered.indexOf(TaxonomicFilterGroupType.RecentFilters)
+                    const suggestedIdx = filtered.indexOf(TaxonomicFilterGroupType.SuggestedFilters)
+                    const pinnedInsertAt =
+                        recentsIdx !== -1 ? recentsIdx + 1 : suggestedIdx !== -1 ? suggestedIdx + 1 : 0
+                    filtered.splice(pinnedInsertAt, 0, TaxonomicFilterGroupType.PinnedFilters)
+                }
+
                 // Promote PageviewUrls, Screens, EmailAddresses to top positions
                 // (after SuggestedFilters/RecentFilters if present)
                 const shortcutGroups: TaxonomicFilterGroupType[] = [
@@ -1291,9 +1316,17 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                 }
 
                 if (toInsert.length > 0) {
+                    const pinnedIdx = filtered.indexOf(TaxonomicFilterGroupType.PinnedFilters)
                     const recentsIdx = filtered.indexOf(TaxonomicFilterGroupType.RecentFilters)
                     const suggestedIdx = filtered.indexOf(TaxonomicFilterGroupType.SuggestedFilters)
-                    const insertAt = recentsIdx !== -1 ? recentsIdx + 1 : suggestedIdx !== -1 ? suggestedIdx + 1 : 0
+                    const insertAt =
+                        pinnedIdx !== -1
+                            ? pinnedIdx + 1
+                            : recentsIdx !== -1
+                              ? recentsIdx + 1
+                              : suggestedIdx !== -1
+                                ? suggestedIdx + 1
+                                : 0
                     filtered.splice(insertAt, 0, ...toInsert)
                 }
 
@@ -1361,6 +1394,7 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                         ([type, logic]) =>
                             type !== TaxonomicFilterGroupType.SuggestedFilters &&
                             type !== TaxonomicFilterGroupType.RecentFilters &&
+                            type !== TaxonomicFilterGroupType.PinnedFilters &&
                             logic.isMounted() &&
                             logic.selectors.isLoading(state, logic.props)
                     )
@@ -1437,7 +1471,8 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
             (s) => [s.topMatchItems, s.taxonomicGroupTypes],
             (topMatchItems: TopMatchItem[], taxonomicGroupTypes: TaxonomicFilterGroupType[]): TopMatchItem[] => {
                 const nonSuggestedGroups = taxonomicGroupTypes.filter(
-                    (t) => t !== TaxonomicFilterGroupType.SuggestedFilters
+                    (t) =>
+                        t !== TaxonomicFilterGroupType.SuggestedFilters && t !== TaxonomicFilterGroupType.PinnedFilters
                 )
                 return redistributeTopMatches(topMatchItems, nonSuggestedGroups.length, nonSuggestedGroups)
             },
@@ -1462,7 +1497,8 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                 }
 
                 const nonSuggestedGroups = taxonomicGroupTypes.filter(
-                    (t) => t !== TaxonomicFilterGroupType.SuggestedFilters
+                    (t) =>
+                        t !== TaxonomicFilterGroupType.SuggestedFilters && t !== TaxonomicFilterGroupType.PinnedFilters
                 )
 
                 const result: (TopMatchItem | SkeletonItem)[] = []
@@ -1610,6 +1646,7 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                 activeTaxonomicGroup &&
                 activeTaxonomicGroup.type !== TaxonomicFilterGroupType.SuggestedFilters &&
                 activeTaxonomicGroup.type !== TaxonomicFilterGroupType.RecentFilters &&
+                activeTaxonomicGroup.type !== TaxonomicFilterGroupType.PinnedFilters &&
                 !activeTaxonomicGroup.endpoint &&
                 infiniteListCounts[activeTaxonomicGroup.type] === 0
             if (shouldTabRightBecauseReplay || shouldOtherwiseTabRight) {
@@ -1631,12 +1668,16 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
             if (
                 activeTabHasNoResults &&
                 values.activeTab !== TaxonomicFilterGroupType.SuggestedFilters &&
-                values.activeTab !== TaxonomicFilterGroupType.RecentFilters
+                values.activeTab !== TaxonomicFilterGroupType.RecentFilters &&
+                values.activeTab !== TaxonomicFilterGroupType.PinnedFilters
             ) {
                 actions.tabRight()
             }
 
-            if (groupType !== TaxonomicFilterGroupType.SuggestedFilters) {
+            if (
+                groupType !== TaxonomicFilterGroupType.SuggestedFilters &&
+                groupType !== TaxonomicFilterGroupType.PinnedFilters
+            ) {
                 const subLogic = values.infiniteListLogics[groupType]
                 if (subLogic?.isMounted()) {
                     const matches = subLogic.values.topMatchesForQuery
