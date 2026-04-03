@@ -455,13 +455,15 @@ export function HogFunctionScene(): JSX.Element {
                 <HogFunctionHeader />
                 {teamHasCohortFilters && (
                     <LemonBanner type="warning" className="mb-4">
-                        <strong>Warning:</strong> This function has "Filter out internal and test users" enabled, but
-                        your team's test account filters include cohorts. Cohorts cannot be used in real-time filters
-                        and may cause this function to fail. Please update your{' '}
+                        <strong>Warning:</strong> This destination has "Filter out internal and test users" enabled, but
+                        your team's test account filters include cohorts. Cohort-based filters cannot be compiled for
+                        real-time destinations, so this destination will error on every event instead of filtering
+                        correctly. Please replace cohorts with inline person property filters (e.g., "email does not
+                        contain your-domain.com") in your{' '}
                         <Link to={`/project/${currentProjectId}/settings/project#internal-user-filtering`}>
                             test account filters
-                        </Link>{' '}
-                        to use inline expressions instead of cohorts.
+                        </Link>
+                        .
                     </LemonBanner>
                 )}
                 {templateId ? (
