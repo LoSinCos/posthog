@@ -1199,6 +1199,7 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                         categoryLabel: (count: number) => 'Suggested filters' + (count > 0 ? `: ${count}` : ''),
                         type: TaxonomicFilterGroupType.SuggestedFilters,
                         isLocalOnly: true,
+                        isMetaGroup: true,
                         options: eventNames.includes('$autocapture')
                             ? (['text', 'selector'] as const).map((name) => ({
                                   name,
@@ -1217,6 +1218,7 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                                   searchPlaceholder: 'recent',
                                   type: TaxonomicFilterGroupType.RecentFilters,
                                   isLocalOnly: true,
+                                  isMetaGroup: true,
                                   logic: recentTaxonomicFiltersLogic,
                                   value: 'recentFilterItems',
                                   getName: (item: TaxonomicDefinitionTypes) => ('name' in item ? item.name : '') || '',
@@ -1231,6 +1233,7 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                         searchPlaceholder: 'pinned',
                         type: TaxonomicFilterGroupType.PinnedFilters,
                         isLocalOnly: true,
+                        isMetaGroup: true,
                         logic: taxonomicFilterPinnedPropertiesLogic,
                         value: 'pinnedFilterItems',
                         getName: (item: TaxonomicDefinitionTypes) => ('name' in item ? item.name : '') || '',
@@ -1248,6 +1251,11 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
         activeTaxonomicGroup: [
             (s) => [s.activeTab, s.taxonomicGroups],
             (activeTab, taxonomicGroups) => taxonomicGroups.find((g) => g.type === activeTab),
+        ],
+        metaGroupTypes: [
+            (s) => [s.taxonomicGroups],
+            (taxonomicGroups: TaxonomicFilterGroup[]): Set<string> =>
+                new Set(taxonomicGroups.filter((g) => g.isMetaGroup).map((g) => g.type)),
         ],
         taxonomicGroupTypes: [
             (s, p) => [p.taxonomicGroupTypes, s.taxonomicGroups, s.eventNames],
@@ -1390,13 +1398,10 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
             (s) => [
                 (state, props) => {
                     const logics = s.infiniteListLogics(state, props)
+                    const meta = s.metaGroupTypes(state, props)
                     return Object.entries(logics).some(
                         ([type, logic]) =>
-                            type !== TaxonomicFilterGroupType.SuggestedFilters &&
-                            type !== TaxonomicFilterGroupType.RecentFilters &&
-                            type !== TaxonomicFilterGroupType.PinnedFilters &&
-                            logic.isMounted() &&
-                            logic.selectors.isLoading(state, logic.props)
+                            !meta.has(type) && logic.isMounted() && logic.selectors.isLoading(state, logic.props)
                     )
                 },
             ],
@@ -1406,13 +1411,11 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
             (s) => [
                 (state, props) => {
                     const logics = s.infiniteListLogics(state, props)
+                    const meta = s.metaGroupTypes(state, props)
                     return Object.entries(logics)
                         .filter(
                             ([type, logic]) =>
-                                type !== TaxonomicFilterGroupType.SuggestedFilters &&
-                                type !== TaxonomicFilterGroupType.RecentFilters &&
-                                logic.isMounted() &&
-                                logic.selectors.isLoading(state, logic.props)
+                                !meta.has(type) && logic.isMounted() && logic.selectors.isLoading(state, logic.props)
                         )
                         .map(([type]) => type)
                         .join(',')
@@ -1468,13 +1471,14 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
             },
         ],
         redistributedTopMatchItems: [
-            (s) => [s.topMatchItems, s.taxonomicGroupTypes],
-            (topMatchItems: TopMatchItem[], taxonomicGroupTypes: TaxonomicFilterGroupType[]): TopMatchItem[] => {
-                const nonSuggestedGroups = taxonomicGroupTypes.filter(
-                    (t) =>
-                        t !== TaxonomicFilterGroupType.SuggestedFilters && t !== TaxonomicFilterGroupType.PinnedFilters
-                )
-                return redistributeTopMatches(topMatchItems, nonSuggestedGroups.length, nonSuggestedGroups)
+            (s) => [s.topMatchItems, s.taxonomicGroupTypes, s.metaGroupTypes],
+            (
+                topMatchItems: TopMatchItem[],
+                taxonomicGroupTypes: TaxonomicFilterGroupType[],
+                metaGroupTypes: Set<string>
+            ): TopMatchItem[] => {
+                const nonMetaGroups = taxonomicGroupTypes.filter((t) => !metaGroupTypes.has(t))
+                return redistributeTopMatches(topMatchItems, nonMetaGroups.length, nonMetaGroups)
             },
         ],
         topMatchItemsWithSkeletons: [
@@ -1484,25 +1488,24 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
                 s.loadingGroupTypes,
                 s.taxonomicGroups,
                 s.searchQuery,
+                s.metaGroupTypes,
             ],
             (
                 redistributed: TopMatchItem[],
                 taxonomicGroupTypes: TaxonomicFilterGroupType[],
                 loadingGroupTypes: TaxonomicFilterGroupType[],
                 taxonomicGroups: TaxonomicFilterGroup[],
-                searchQuery: string
+                searchQuery: string,
+                metaGroupTypes: Set<string>
             ): (TopMatchItem | SkeletonItem)[] => {
                 if (!searchQuery) {
                     return redistributed
                 }
 
-                const nonSuggestedGroups = taxonomicGroupTypes.filter(
-                    (t) =>
-                        t !== TaxonomicFilterGroupType.SuggestedFilters && t !== TaxonomicFilterGroupType.PinnedFilters
-                )
+                const nonMetaGroups = taxonomicGroupTypes.filter((t) => !metaGroupTypes.has(t))
 
                 const result: (TopMatchItem | SkeletonItem)[] = []
-                for (const groupType of nonSuggestedGroups) {
+                for (const groupType of nonMetaGroups) {
                     const groupItems = redistributed.filter((item) => item.group === groupType)
                     if (groupItems.length > 0) {
                         result.push(...groupItems)
@@ -1644,9 +1647,7 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
             // or is this a Taxonomic group with a local data source, zero results after searching.
             const shouldOtherwiseTabRight =
                 activeTaxonomicGroup &&
-                activeTaxonomicGroup.type !== TaxonomicFilterGroupType.SuggestedFilters &&
-                activeTaxonomicGroup.type !== TaxonomicFilterGroupType.RecentFilters &&
-                activeTaxonomicGroup.type !== TaxonomicFilterGroupType.PinnedFilters &&
+                !values.metaGroupTypes.has(activeTaxonomicGroup.type) &&
                 !activeTaxonomicGroup.endpoint &&
                 infiniteListCounts[activeTaxonomicGroup.type] === 0
             if (shouldTabRightBecauseReplay || shouldOtherwiseTabRight) {
@@ -1665,19 +1666,11 @@ export const taxonomicFilterLogic = kea<taxonomicFilterLogicType>([
         infiniteListResultsReceived: ({ groupType, results }) => {
             const activeTabHasNoResults = groupType === values.activeTab && !results.count && !results.expandedCount
 
-            if (
-                activeTabHasNoResults &&
-                values.activeTab !== TaxonomicFilterGroupType.SuggestedFilters &&
-                values.activeTab !== TaxonomicFilterGroupType.RecentFilters &&
-                values.activeTab !== TaxonomicFilterGroupType.PinnedFilters
-            ) {
+            if (activeTabHasNoResults && !values.metaGroupTypes.has(values.activeTab)) {
                 actions.tabRight()
             }
 
-            if (
-                groupType !== TaxonomicFilterGroupType.SuggestedFilters &&
-                groupType !== TaxonomicFilterGroupType.PinnedFilters
-            ) {
+            if (!values.metaGroupTypes.has(groupType)) {
                 const subLogic = values.infiniteListLogics[groupType]
                 if (subLogic?.isMounted()) {
                     const matches = subLogic.values.topMatchesForQuery
