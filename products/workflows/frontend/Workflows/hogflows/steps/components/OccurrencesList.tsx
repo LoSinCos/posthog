@@ -5,9 +5,25 @@ import { dayjs } from 'lib/dayjs'
 const VISIBLE_HEAD = 4
 const VISIBLE_TAIL = 1
 
-export function OccurrencesList({ occurrences, isFinite }: { occurrences: Date[]; isFinite: boolean }): JSX.Element {
-    const now = new Date()
-    const futureOccurrences = occurrences.filter((date) => date > now)
+/**
+ * Convert a "fake UTC" date (where UTC values represent local time in the schedule
+ * timezone, as produced by computePreviewOccurrences/rrule) to a real timestamp.
+ */
+function fakeUtcToReal(date: Date, timezone?: string): dayjs.Dayjs {
+    const utcStr = dayjs(date).utc().format('YYYY-MM-DD HH:mm:ss')
+    return timezone ? dayjs.tz(utcStr, timezone) : dayjs(utcStr)
+}
+
+export function OccurrencesList({
+    occurrences,
+    isFinite,
+    timezone,
+}: {
+    occurrences: Date[]
+    isFinite: boolean
+    timezone?: string
+}): JSX.Element {
+    const futureOccurrences = occurrences.filter((date) => fakeUtcToReal(date, timezone).isAfter(dayjs()))
     const total = futureOccurrences.length
     const needsCollapse = isFinite && total > VISIBLE_HEAD + VISIBLE_TAIL + 1
     const lastIndex = total - 1
