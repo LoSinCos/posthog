@@ -11,6 +11,10 @@ import {
 } from 'lib/components/TaxonomicFilter/recentTaxonomicFiltersLogic'
 import { MAX_TOP_MATCHES_PER_GROUP, taxonomicFilterLogic } from 'lib/components/TaxonomicFilter/taxonomicFilterLogic'
 import {
+    hasPinnedContext,
+    taxonomicFilterPinnedPropertiesLogic,
+} from 'lib/components/TaxonomicFilter/taxonomicFilterPinnedPropertiesLogic'
+import {
     InfiniteListLogicProps,
     SkeletonItem,
     isSkeletonItem,
@@ -152,6 +156,8 @@ export const infiniteListLogic = kea<infiniteListLogicType>([
             ['currentTeamId'],
             recentTaxonomicFiltersLogic,
             ['recentFilterItems'],
+            taxonomicFilterPinnedPropertiesLogic,
+            ['pinnedFilterItems'],
         ],
         actions: [taxonomicFilterLogic(props), ['setSearchQuery', 'selectItem', 'infiniteListResultsReceived']],
     })),
@@ -355,6 +361,21 @@ export const infiniteListLogic = kea<infiniteListLogicType>([
                 )
             },
         ],
+        contextFilteredPinnedItems: [
+            (s) => [s.pinnedFilterItems, s.taxonomicGroupTypes],
+            (
+                pinnedFilterItems: TaxonomicDefinitionTypes[],
+                taxonomicGroupTypes: TaxonomicFilterGroupType[]
+            ): TaxonomicDefinitionTypes[] => {
+                if (!pinnedFilterItems?.length) {
+                    return []
+                }
+                const availableTypes = new Set(taxonomicGroupTypes)
+                return pinnedFilterItems.filter(
+                    (item) => hasPinnedContext(item) && availableTypes.has(item._pinnedContext.sourceGroupType)
+                )
+            },
+        ],
         allowNonCapturedEvents: [
             () => [(_, props) => props.allowNonCapturedEvents],
             (allowNonCapturedEvents: boolean | undefined) => allowNonCapturedEvents ?? false,
@@ -472,9 +493,11 @@ export const infiniteListLogic = kea<infiniteListLogicType>([
         rawLocalItems: [
             (selectors) => [
                 (state, props: InfiniteListLogicProps) => {
-                    // For RecentFilters, use context-filtered items
                     if (props.listGroupType === TaxonomicFilterGroupType.RecentFilters) {
                         return selectors.contextFilteredRecentItems(state, props)
+                    }
+                    if (props.listGroupType === TaxonomicFilterGroupType.PinnedFilters) {
+                        return selectors.contextFilteredPinnedItems(state, props)
                     }
 
                     const taxonomicGroups = selectors.taxonomicGroups(state)
